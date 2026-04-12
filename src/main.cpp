@@ -1,46 +1,43 @@
 #include <Arduino.h>
-#include <WiFi.h>
+#include <DHT.h>
 
-// --- KONFIGURASI WIFI ---
-const char* ssid     = "Kost GF";     // Ganti dengan SSID Wi-Fi
-const char* password = "5Dnyaman"; // Ganti dengan Password Wi-Fi
+// --- KONFIGURASI PIN ---
+#define DHTPIN 5       // Pin data DHT11 di GPIO 5 
+#define DHTTYPE DHT11
+#define LED_BUILTIN 2  // LED biru bawaan ESP32 di GPIO 2
 
-#define LED_PIN 2 // LED bawaan ESP32
+DHT dht(DHTPIN, DHTTYPE);
 
 void setup() {
   Serial.begin(115200);
-  pinMode(LED_PIN, OUTPUT);
-
-  Serial.println("");
-  Serial.print("Menghubungkan ke ");
-  Serial.println(ssid);
-
-  WiFi.begin(ssid, password);
-
-  // Selama belum konek, LED akan berkedip cepat
-  while (WiFi.status() != WL_CONNECTED) {
-    digitalWrite(LED_PIN, HIGH);
-    delay(100);
-    digitalWrite(LED_PIN, LOW);
-    delay(100);
-    Serial.print(".");
-  }
-
-  // Jika sudah konek, LED akan menyala terus
-  digitalWrite(LED_PIN, HIGH); 
+  pinMode(LED_BUILTIN, OUTPUT);
   
-  Serial.println("");
-  Serial.println("WiFi Terhubung!");
-  Serial.print("IP Address: ");
-  Serial.println(WiFi.localIP()); // Ini alamat ESP32 kamu di jaringan
+  Serial.println(F("--- Monitoring Suhu (Fahrenheit) Dimulai ---"));
+  dht.begin();
 }
 
 void loop() {
-  // Biarkan LED menyala sebagai tanda koneksi aktif
-  if (WiFi.status() == WL_CONNECTED) {
-    digitalWrite(LED_PIN, HIGH);
+  // Nyalakan LED saat mulai membaca (indikator "sedang bekerja")
+  digitalWrite(LED_BUILTIN, HIGH); 
+
+  // Membaca suhu dalam Fahrenheit (isFahrenheit = true)
+  float f = dht.readTemperature(true);
+  float h = dht.readHumidity();
+
+  // Matikan LED setelah selesai membaca
+  digitalWrite(LED_BUILTIN, LOW);
+
+  // Cek jika sensor gagal terbaca
+  if (isnan(f) || isnan(h)) {
+    Serial.println(F("Gagal membaca sensor! Periksa kabel DHT11 kamu."));
   } else {
-    // Jika koneksi putus, LED mati
-    digitalWrite(LED_PIN, LOW);
+    Serial.print(F("Kelembapan: "));
+    Serial.print(h);
+    Serial.print(F("%  |  Suhu: "));
+    Serial.print(f);
+    Serial.println(F("°F"));
   }
+
+  // Jeda 2 detik agar pembacaan stabil
+  delay(2000);
 }
